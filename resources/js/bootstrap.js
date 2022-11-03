@@ -1,34 +1,28 @@
-import _ from 'lodash';
-window._ = _;
+// import _ from 'lodash';
+// window._ = _;
 
-/**
- * We'll load the axios HTTP library which allows us to easily issue requests
- * to our Laravel back-end. This library automatically handles sending the
- * CSRF token as a header based on the value of the "XSRF" token cookie.
- */
-
+import 'bootstrap';
 import axios from 'axios';
-window.axios = axios;
+import router from '@/router';
+import 'bootstrap/dist/css/bootstrap.min.css';
 
-window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
+/* import the fontawesome core */
+import { library } from '@fortawesome/fontawesome-svg-core';
 
-/**
- * Echo exposes an expressive API for subscribing to channels and listening
- * for events that are broadcast by Laravel. Echo and event broadcasting
- * allows your team to easily build robust real-time web applications.
- */
+/* import specific icons */
+import { faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faClock } from '@fortawesome/free-regular-svg-icons';
 
-// import Echo from 'laravel-echo';
+import 'izitoast/dist/css/iziToast.min.css';
 
-// import Pusher from 'pusher-js';
-// window.Pusher = Pusher;
+/* add icons to the library */
+library.add(faClock, faTimes);
 
-// window.Echo = new Echo({
-//     broadcaster: 'pusher',
-//     key: import.meta.env.VITE_PUSHER_APP_KEY,
-//     wsHost: import.meta.env.VITE_PUSHER_HOST ?? `ws-${import.meta.env.VITE_PUSHER_APP_CLUSTER}.pusher.com`,
-//     wsPort: import.meta.env.VITE_PUSHER_PORT ?? 80,
-//     wssPort: import.meta.env.VITE_PUSHER_PORT ?? 443,
-//     forceTLS: (import.meta.env.VITE_PUSHER_SCHEME ?? 'https') === 'https',
-//     enabledTransports: ['ws', 'wss'],
-// });
+router.beforeEach((to, from, next) => {
+    document.title = to.meta.title || 'TRI P2P Wallet';
+
+    next();
+});
+
+axios.defaults.baseURL = 'http://localhost:8000/api/v1';
+axios.defaults.headers.common['Content-Type'] = 'application/json';
