@@ -7,6 +7,7 @@ use App\Support\Money;
 use App\Jobs\SendMail;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Requests\InitiateTransactionRequest;
 
@@ -100,28 +101,54 @@ class TransactionController extends Controller
             return response()->instantResponse(false, 'Validation failed!', $validator->errors(), null, 422);
         }
 
-        if(!$transaction){
-            return response()->instantResponse(false, 'Something went wrong!', null, null, 400);
+        try {
+            [$outcome, $transaction] = DB::transaction(function () use ($request, $transaction) {
+                // Lock the sender's row. Every completion for this sender now waits here,
+                // one at a time, so two transfers can never both spend the same money.
+                $sender = User::whereKey($transaction->sender_id)->lockForUpdate()->first();
+
+                // Read the transaction again under a lock, so it can't be completed twice.
+                $transaction = Transaction::whereKey($transaction->id)->lockForUpdate()->first();
+
+                if($transaction->status !== Transaction::INITIATED){
+                    return ['already_completed', $transaction];
+                }
+
+                if($request->status !== Transaction::SUCCESS){
+                    $transaction->status = Transaction::CANCELED;
+                    $transaction->save();
+
+                    return ['cancelled', $transaction];
+                }
+
+                // The real balance check: inside the lock, against successful transfers only.
+                if($transaction->sent_amount_minor > Transaction::getWalletBalance($sender)){
+                    $transaction->status = Transaction::FAILED;
+                    $transaction->save();
+
+                    return ['insufficient_balance', $transaction];
+                }
+
+                $transaction->status = Transaction::SUCCESS;
+                $transaction->save();
+
+                return ['success', $transaction];
+            });
+        } catch (\Exception $e) {
+            return response()->instantResponse(false, 'Unable to proceed right now, please try again!', null, null, 500);
         }
 
-        if($transaction->status !== Transaction::INITIATED){
-            return response()->instantResponse(false, 'This transaction already completed!', null, null, 400);
+        if($outcome === 'success'){
+            // Sent only after the commit, so the email never mentions money that was rolled back.
+            SendMail::dispatch($transaction)->delay(now()->addSeconds(10));
         }
 
-        $transaction->status = ($request->status === Transaction::SUCCESS) ? $request->status : Transaction::CANCELED;
-
-        if($transaction->save()){
-            if($transaction->status === Transaction::SUCCESS){
-                SendMail::dispatch($transaction)->delay(now()->addSeconds(10));
-            }
-
-            $message = $request->status === Transaction::SUCCESS ? 'successful' : 'cancelled';
-            response()->setResponse(true, "Transaction $message!", null, null, 200);
-        } else{
-            response()->setResponse(false, 'Unable to proceed right now, please try again!', null, null, 400);
-        }
-
-        return response()->getResponse();
+        return match ($outcome) {
+            'success' => response()->instantResponse(true, 'Transaction successful!', null, null, 200),
+            'cancelled' => response()->instantResponse(true, 'Transaction cancelled!', null, null, 200),
+            'insufficient_balance' => response()->instantResponse(false, 'Insufficient balance!', null, null, 400),
+            'already_completed' => response()->instantResponse(false, 'This transaction already completed!', null, null, 400),
+        };
     }
 
     /**
