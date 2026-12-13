@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Transaction;
+use App\Support\Money;
 use Illuminate\Http\Request;
 
 class WalletController extends Controller
@@ -14,15 +15,17 @@ class WalletController extends Controller
      */
     public function statistics()
     {
-        $walletBalance = Transaction::getWalletBalance();
+        $user = auth()->user();
 
-        $totalSentMoney = Transaction::getTotalSentMoney();
+        $walletBalance = Money::format(Transaction::getWalletBalance($user));
 
-        $totalReceivedMoney = Transaction::getTotalReceivedMoney();
+        $totalSentMoney = Money::format(Transaction::getTotalSentMoney($user));
+
+        $totalReceivedMoney = Money::format(Transaction::getTotalReceivedMoney($user));
 
         $topSender = Transaction::getTopSender();
 
-        $thirdHighestTrxAmount = Transaction::getThirdHighestTrxAmount();
+        $thirdHighestTrxAmount = Transaction::getThirdHighestTrxAmount($user);
 
         $returnData = [
             'walletBalance' => $walletBalance,
