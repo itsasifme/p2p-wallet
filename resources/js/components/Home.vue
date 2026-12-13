@@ -1,6 +1,6 @@
 <template>
     <div class="row text-secondary text-center vertically-center">
-        <h1>Welcome to TRI P2P Wallet</h1>
+        <h1>Welcome to P2P Wallet</h1>
     </div>
 
 </template>
