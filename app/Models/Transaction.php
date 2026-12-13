@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,35 @@ class Transaction extends Model
     ];
 
     /**
+     * The attributes that should be cast.
+     *
+     * @var array<string, string>
+     */
+    protected $casts = [
+        'sent_amount_minor' => 'integer',
+        'received_amount_minor' => 'integer',
+    ];
+
+    /**
+     * Amounts are stored in cents. The API shows them as "10.50" strings.
+     *
+     * @var array<int, string>
+     */
+    protected $hidden = ['sent_amount_minor', 'received_amount_minor'];
+
+    protected $appends = ['sent_amount', 'received_amount'];
+
+    public function getSentAmountAttribute(): string
+    {
+        return Money::format($this->sent_amount_minor);
+    }
+
+    public function getReceivedAmountAttribute(): string
+    {
+        return Money::format($this->received_amount_minor);
+    }
+
+    /**
      * Get the user who owns the send money transaction.
      */
     public function sender(){
@@ -39,50 +69,59 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'receiver_id', 'id');
     }
 
-
-    public static function getWalletBalance(){
-        $transaction = Transaction::selectRaw('sum(case when receiver_id = ? then received_amount else - sent_amount end) as balance', [auth()->user()->id])
-            ->where(function ($query) {
-                $query->where('sender_id', auth()->user()->id)
-                    ->orWhere('receiver_id', auth()->user()->id);
-            })
+    /**
+     * Wallet balance in cents: starting balance + money received - money sent.
+     * Only successful transactions count.
+     */
+    public static function getWalletBalance(User $user): int
+    {
+        $received = Transaction::where('receiver_id', $user->id)
             ->where('status', Transaction::SUCCESS)
-            ->first();
+            ->sum('received_amount_minor');
 
-        return $transaction->balance != null ? round(auth()->user()->initial_balance + $transaction->balance, 2) : auth()->user()->initial_balance;
+        $sent = Transaction::where('sender_id', $user->id)
+            ->where('status', Transaction::SUCCESS)
+            ->sum('sent_amount_minor');
+
+        return (int) $user->initial_balance_minor + (int) $received - (int) $sent;
     }
 
-    public static function getTotalSentMoney(){
-        $total_sent_money = Transaction::where('sender_id', auth()->user()->id)
+    public static function getTotalSentMoney(User $user): int
+    {
+        return (int) Transaction::where('sender_id', $user->id)
             ->where('status', Transaction::SUCCESS)
-            ->sum('sent_amount');
-
-        return $total_sent_money ? round($total_sent_money, 2) : 0;
+            ->sum('sent_amount_minor');
     }
 
-    public static function getTotalReceivedMoney(){
-        $total_received_money = Transaction::where('receiver_id', auth()->user()->id)
+    public static function getTotalReceivedMoney(User $user): int
+    {
+        return (int) Transaction::where('receiver_id', $user->id)
             ->where('status', Transaction::SUCCESS)
-            ->sum('received_amount');
-
-        return $total_received_money ? round($total_received_money, 2) : 0;
+            ->sum('received_amount_minor');
     }
 
     public static function getTopSender(){
         $top_sender = Transaction::where('status', Transaction::SUCCESS)
-            ->selectRaw('sum(sent_amount) as total_sent_money, sender_id')
+            ->selectRaw('sum(sent_amount_minor) as total_sent_minor, sender_id')
             ->groupBy('sender_id')
-            ->orderBy('total_sent_money', 'DESC')
+            ->orderBy('total_sent_minor', 'DESC')
             ->with('sender')
             ->first();
 
-        return $top_sender ? $top_sender : 'N/A';
+        if (! $top_sender) {
+            return 'N/A';
+        }
+
+        $top_sender->setAppends([])->makeHidden('total_sent_minor');
+        $top_sender->total_sent_money = Money::format((int) $top_sender->total_sent_minor);
+
+        return $top_sender;
     }
 
-    public static function getThirdHighestTrxAmount(){
-        $third_highest_trx_ammount = Transaction::where('sender_id', auth()->user()->id)
+    public static function getThirdHighestTrxAmount(User $user){
+        $third_highest_trx_ammount = Transaction::where('sender_id', $user->id)
             ->where('status', Transaction::SUCCESS)
-            ->orderByRaw('CAST(sent_amount as UNSIGNED) DESC')
+            ->orderBy('sent_amount_minor', 'DESC')
             ->skip(2)
             ->take(1)
             ->first();
@@ -90,28 +129,34 @@ class Transaction extends Model
         return $third_highest_trx_ammount ? $third_highest_trx_ammount->sent_amount : 'N/A';
     }
 
-    public static function convertCurrency($from, $to, $amount){
+    /**
+     * Convert an amount in cents to another currency, using the live rate.
+     * The rate is a decimal, so this is the one place we round, once, to whole cents.
+     */
+    public static function convertCurrency(string $from, string $to, int $amountMinor){
         $returnData = [
             'success' => false,
             'status' => null,
             'rate' => null,
-            'converted_amount' => 0
+            'converted_amount_minor' => 0
         ];
 
         try {
             $response = Http::acceptJson()->get('https://api.apilayer.com/currency_data/convert', [
                 'to' => $to,
                 'from' => $from,
-                'amount' => $amount,
+                'amount' => Money::format($amountMinor),
                 'apikey' => config('services.currency_api.key'),
             ]);
 
             $returnData['status'] = $response->status();
 
             if($response->successful()){
+                $rate = $response->json('info.quote');
+
                 $returnData['success'] = true;
-                $returnData['rate'] = $response?->json()['info']['quote'];
-                $returnData['converted_amount'] = round($response['result'], 2);
+                $returnData['rate'] = $rate;
+                $returnData['converted_amount_minor'] = (int) round($amountMinor * $rate);
             }
         } catch (\Exception $e) {
             //
