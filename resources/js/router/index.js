@@ -10,7 +10,7 @@ const router = createRouter({
     {
         path: "/",
         name: "home",
-        meta: { title: 'TRI P2P Wallet' },
+        meta: { title: 'P2P Wallet' },
         component: Home,
     },
     {
