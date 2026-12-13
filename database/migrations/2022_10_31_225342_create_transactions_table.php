@@ -17,9 +17,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('sender_id')->constrained('users');
             $table->foreignId('receiver_id')->constrained('users');
-            $table->string('sent_amount');
-            $table->string('received_amount');
-            $table->string('conversion_rate');
+            // Money in cents (minor units): 10.50 is stored as 1050.
+            $table->unsignedBigInteger('sent_amount_minor');
+            $table->unsignedBigInteger('received_amount_minor');
+            $table->decimal('conversion_rate', 20, 10);
             $table->string('status')->default('initiated');
             $table->timestamps();
         });
