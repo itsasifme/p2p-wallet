@@ -28,7 +28,21 @@ class InitiateTransactionRequest extends FormRequest
     {
         return [
             'receiver_identity' => 'required',
-            'amount' => 'required|numeric|not_in:0'
+            // A positive amount with at most 2 decimal places, like 10 or 10.50.
+            'amount' => ['required', 'regex:/^\d{1,9}(\.\d{1,2})?$/', 'not_regex:/^0+(\.0+)?$/'],
+        ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages()
+    {
+        return [
+            'amount.regex' => 'The amount must be a positive number with at most 2 decimal places.',
+            'amount.not_regex' => 'The amount must be greater than zero.',
         ];
     }
 
