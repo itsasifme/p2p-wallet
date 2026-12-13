@@ -1,5 +1,7 @@
 <h1 align="center">TRI P2P Wallet</h1>
 
+<p align="center"><a href="https://github.com/itsasifme/p2p-wallet/actions/workflows/tests.yml"><img src="https://github.com/itsasifme/p2p-wallet/actions/workflows/tests.yml/badge.svg" alt="Tests"></a></p>
+
 A simple **peer-to-peer (P2P) wallet system** built with **Laravel 9 (backend)** and **Vue 3 (frontend)**.  
 It provides user authentication, wallet statistics, transaction management, and money transfer between USD and EUR wallets with live currency conversion, via a RESTful API with **Sanctum token-based authentication**.
 
