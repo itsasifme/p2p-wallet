@@ -1,4 +1,4 @@
-<h1 align="center">TRI P2P Wallet</h1>
+<h1 align="center">P2P Wallet</h1>
 
 <p align="center"><a href="https://github.com/itsasifme/p2p-wallet/actions/workflows/tests.yml"><img src="https://github.com/itsasifme/p2p-wallet/actions/workflows/tests.yml/badge.svg" alt="Tests"></a></p>
 
@@ -181,14 +181,14 @@ Tests use an in-memory SQLite database and a fake currency API, so they need no 
 
 ## 📬 Postman API Collection
 
-* [TRI P2P Wallet API Collection](https://asifs-team.postman.co/workspace/My-Workspace~f1158975-2e9e-4979-8c40-9bdf2695c4c2/collection/22819528-bd816e34-3a0f-4622-a7c3-854ee26177a1?action=share&creator=22819528)
-* Or find `TRI P2P Wallet.postman_collection.json` in the project root.
+* [P2P Wallet API Collection](https://asifs-team.postman.co/workspace/My-Workspace~f1158975-2e9e-4979-8c40-9bdf2695c4c2/collection/22819528-bd816e34-3a0f-4622-a7c3-854ee26177a1?action=share&creator=22819528)
+* Or find `p2p-wallet.postman_collection.json` in the project root.
 
 ---
 
 ## 🎬 Demo Video
 
-[TRI P2P Wallet Demo](https://screencast-o-matic.com/watch/c3XfQwVu5Tb)
+[P2P Wallet Demo](https://screencast-o-matic.com/watch/c3XfQwVu5Tb)
 
 ---
 
