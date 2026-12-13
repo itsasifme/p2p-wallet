@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('email', 100)->unique();
             $table->string('phone', 20)->unique();
             $table->string('currency', 3);
-            $table->string('initial_balance')->default(1000);
+            $table->unsignedBigInteger('initial_balance_minor')->default(100000); // 1000.00 in cents
             $table->string('role', 20)->default('Subscriber');
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
