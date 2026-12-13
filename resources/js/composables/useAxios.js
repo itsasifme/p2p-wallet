@@ -20,12 +20,14 @@ export function useAxios(req_url = null, req_config = {}) {
     const config = unref(req_config);
     const method = config?.method || 'GET';
     const data = config?.data || {};
+    const headers = config?.headers || {};
 
     if(method && url){
       await axios({
         method: method,
         url: url,
-        data: data
+        data: data,
+        headers: headers
       }).then((res) => {
         // console.log('res :>> ', res);
         if(res.data.success){
@@ -59,12 +61,14 @@ export function useAxios(req_url = null, req_config = {}) {
     const config = unref(req_config);
     const method = config?.method || 'GET';
     const data = config?.data || {};
+    const headers = config?.headers || {};
 
     if(method && url){
       await axios({
         method: method,
         url: url,
-        data: data
+        data: data,
+        headers: headers
       }).then((res) => {
         // console.log('res :>> ', res);
         if(res.data.success){
