@@ -111,7 +111,7 @@ class TransactionController extends Controller
         $transaction->status = ($request->status === Transaction::SUCCESS) ? $request->status : Transaction::CANCELED;
 
         if($transaction->save()){
-            if($transaction->status = Transaction::SUCCESS){
+            if($transaction->status === Transaction::SUCCESS){
                 SendMail::dispatch($transaction)->delay(now()->addSeconds(10));
             }
 
