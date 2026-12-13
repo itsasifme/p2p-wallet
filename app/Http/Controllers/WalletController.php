@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 class WalletController extends Controller
 {
     /**
-     * Display user statistics of the TRI P2P Wallet.
+     * Display user statistics of the P2P Wallet.
      *
      * @return \Illuminate\Http\Response
      */
