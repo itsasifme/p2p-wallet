@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Money;
 use App\Jobs\SendMail;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
@@ -39,13 +40,14 @@ class TransactionController extends Controller
             return response()->instantResponse(false, 'Receiver\'s wallet currency can not be the same as yours!', null, null, 400);
         }
 
-        $walletBalance = Transaction::getWalletBalance();
+        $amountMinor = Money::toMinor($request->amount);
 
-        if($request->amount > $walletBalance){
+        // Early check for a friendly error. The real check runs again, under a lock, on complete.
+        if($amountMinor > Transaction::getWalletBalance(auth()->user())){
             return response()->instantResponse(false, 'Insufficient balance!', null, null, 400);
         }
 
-        $convertRespose = Transaction::convertCurrency($currencyFrom, $currencyTo, $request->amount);
+        $convertRespose = Transaction::convertCurrency($currencyFrom, $currencyTo, $amountMinor);
 
         if(!$convertRespose['success']){
             if($convertRespose['status'] == 429){
@@ -58,8 +60,8 @@ class TransactionController extends Controller
                 $transaction = Transaction::create([
                     'sender_id' => auth()->user()->id,
                     'receiver_id' => $receiver->id,
-                    'sent_amount' => $request->amount,
-                    'received_amount' => $convertRespose['converted_amount'],
+                    'sent_amount_minor' => $amountMinor,
+                    'received_amount_minor' => $convertRespose['converted_amount_minor'],
                     'conversion_rate' => $convertRespose['rate']
                 ]);
 
@@ -67,9 +69,9 @@ class TransactionController extends Controller
                     'transaction_id' => $transaction->id,
                     'receiver_name' => $receiver->name,
                     'receiver_identity' => $request->receiver_identity,
-                    'sent_amount' => $request->amount,
+                    'sent_amount' => $transaction->sent_amount,
                     'sent_currency' =>  $currencyFrom ,
-                    'converted_amount' => $convertRespose['converted_amount'],
+                    'converted_amount' => $transaction->received_amount,
                     'converted_currency' => $currencyTo,
                     'conversion_rate' => $convertRespose['rate']
                 ];
@@ -129,11 +131,13 @@ class TransactionController extends Controller
      */
     public function transactions()
     {
-        $walletBalance = Transaction::getWalletBalance();
+        $user = auth()->user();
 
-        $totalSentMoney = Transaction::getTotalSentMoney();
+        $walletBalance = Money::format(Transaction::getWalletBalance($user));
 
-        $totalReceivedMoney = Transaction::getTotalReceivedMoney();
+        $totalSentMoney = Money::format(Transaction::getTotalSentMoney($user));
+
+        $totalReceivedMoney = Money::format(Transaction::getTotalReceivedMoney($user));
 
         $transactions = Transaction::where('status', Transaction::SUCCESS)
             ->where(function ($query) {
@@ -161,11 +165,13 @@ class TransactionController extends Controller
      */
     public function sentMoneyTransactions()
     {
-        $walletBalance = Transaction::getWalletBalance();
+        $user = auth()->user();
 
-        $totalSentMoney = Transaction::getTotalSentMoney();
+        $walletBalance = Money::format(Transaction::getWalletBalance($user));
 
-        $totalReceivedMoney = Transaction::getTotalReceivedMoney();
+        $totalSentMoney = Money::format(Transaction::getTotalSentMoney($user));
+
+        $totalReceivedMoney = Money::format(Transaction::getTotalReceivedMoney($user));
 
         $transactions = Transaction::where('status', Transaction::SUCCESS)
             ->where('sender_id', auth()->user()->id)
@@ -190,11 +196,13 @@ class TransactionController extends Controller
      */
     public function receivedMoneyTransactions()
     {
-        $walletBalance = Transaction::getWalletBalance();
+        $user = auth()->user();
 
-        $totalSentMoney = Transaction::getTotalSentMoney();
+        $walletBalance = Money::format(Transaction::getWalletBalance($user));
 
-        $totalReceivedMoney = Transaction::getTotalReceivedMoney();
+        $totalSentMoney = Money::format(Transaction::getTotalSentMoney($user));
+
+        $totalReceivedMoney = Money::format(Transaction::getTotalReceivedMoney($user));
 
         $transactions = Transaction::where('status', Transaction::SUCCESS)
             ->where('receiver_id', auth()->user()->id)
