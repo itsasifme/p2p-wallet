@@ -1,19 +1,18 @@
 <h1 align="center">TRI P2P Wallet</h1>
 
-A simple **peer-to-peer (P2P) wallet system** built with **Laravel 12 (backend)** and **Vue 3 (frontend)**.  
-It provides user authentication, wallet statistics, transaction management, and money transfer functionality via a RESTful API with **Sanctum token-based authentication**.
+A simple **peer-to-peer (P2P) wallet system** built with **Laravel 9 (backend)** and **Vue 3 (frontend)**.  
+It provides user authentication, wallet statistics, transaction management, and money transfer between USD and EUR wallets with live currency conversion, via a RESTful API with **Sanctum token-based authentication**.
 
 ---
 
 ## 🚀 Features
 
 - **User Authentication:** Registration, login, and logout using Sanctum tokens. 🔑  
-- **Wallet Statistics:** Real-time wallet statistics for users. 📊  
+- **Wallet Statistics:** Balance, total sent and received, top sender and more. 📊  
 - **Transactions:** View all transactions, sent money, and received money. 💸  
-- **Send Money:** Initiate and complete money transfers with authorization checks. 🔄  
-- **Role-Based Access:** Protects routes via `auth:sanctum` middleware. 🛡️  
+- **Send Money:** Two steps (initiate, then confirm), with a live conversion rate. 🔄  
 - **Frontend:** Single-page application built with **Vue 3**, Vue Router, and dynamic components. 🎨  
-- **Queue Processing:** Asynchronous transaction handling with Laravel queues. ⚡  
+- **Queue Processing:** "Money received" emails are sent by a queued job. ⚡  
 - **Postman Collection:** Ready-to-use API collection for testing endpoints. 📬  
 
 ---
@@ -38,7 +37,7 @@ All API routes are prefixed with `/v1`.
 | `GET` | `/v1/sent-money-transactions` | View sent money transactions. ➡️ |
 | `GET` | `/v1/received-money-transactions` | View received money transactions. ⬅️ |
 | `POST` | `/v1/initiate-send-money` | Initiate a money transfer. 💸 |
-| `PUT` | `/v1/complete-send-money/{transaction}` | Complete a money transfer. 🔒 (Requires permission) |
+| `PUT` | `/v1/complete-send-money/{transaction}` | Confirm (`success`) or cancel (`cancel`) a transfer. Only the sender can do this. 🔒 |
 | `GET` | `/v1/logout` | Logout and revoke the token. 🚪 |
 
 ---
@@ -63,48 +62,41 @@ Uses **Vue Router** with `createWebHistory` and dynamic components.
 
 ## 🛠️ Installation Instructions
 
+Needs PHP 8.1, Composer, Node.js and MySQL.
+
 ### 1️⃣ Clone Repository
 
 ```bash
-git clone [repository-url]
-cd [project-directory]
-````
-
-### 2️⃣ Install Backend Dependencies
-
-```bash
-cd backend
-composer install
-composer dump-autoload
+git clone https://github.com/itsasifme/p2p-wallet.git
+cd p2p-wallet
 ```
 
-### 3️⃣ Install Frontend Dependencies
+### 2️⃣ Install Dependencies
 
 ```bash
-cd frontend
+composer install
 npm install
 ```
 
-### 4️⃣ Environment Setup
-
-* Copy `.env.example` to `.env` for backend:
+### 3️⃣ Environment Setup
 
 ```bash
-cp backend/.env.example backend/.env
+cp .env.example .env
 php artisan key:generate
 ```
 
 * Configure database and email (SMTP) settings.
+* Set `CURRENCY_API_KEY` to your [apilayer Currency Data API](https://apilayer.com/marketplace/currency_data-api) key.
 
-### 5️⃣ Database Setup
+### 4️⃣ Database Setup
 
 ```bash
-php artisan migrate --seed
-# OR fresh setup
 php artisan migrate:fresh --seed
 ```
 
-### 6️⃣ Run Backend & Frontend
+This creates 4 demo users (2 USD, 2 EUR). Each starts with a balance of 1000.00.
+
+### 5️⃣ Run Backend & Frontend
 
 Backend (Laravel):
 
@@ -120,17 +112,19 @@ npm run dev
 
 Browse at [http://localhost:8000/](http://localhost:8000/)
 
-### 7️⃣ Queue Worker
+### 6️⃣ Queue Worker
 
 ```bash
 php artisan queue:work
 ```
 
-### 8️⃣ Run Tests
+### 7️⃣ Run Tests
 
 ```bash
 php artisan test
 ```
+
+Tests use an in-memory SQLite database and a fake currency API, so they need no MySQL and no API key.
 
 ---
 
@@ -157,5 +151,3 @@ php artisan test
 ---
 
 Made with ❤️ using **Laravel 9** & **Vue 3**.
-
-```
