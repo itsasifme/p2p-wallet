@@ -23,6 +23,35 @@ class SendMoneyTest extends TestCase
         ]);
     }
 
+    /**
+     * @dataProvider invalidAmounts
+     */
+    public function test_the_initiate_send_money_endpoint_rejects_invalid_amounts($amount)
+    {
+        $user = User::find(1);
+
+        $response = $this->actingAs($user, 'sanctum')
+        ->postJson('/api/v1/initiate-send-money', [
+            "receiver_identity" => '01710445385',
+            "amount" => $amount
+        ]);
+
+        $response
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('amount');
+    }
+
+    public function invalidAmounts()
+    {
+        return [
+            'negative' => ['-500'],
+            'zero' => ['0'],
+            'zero with decimals' => ['0.00'],
+            'three decimals' => ['1.005'],
+            'not a number' => ['ten'],
+        ];
+    }
+
     public function test_the_initiate_send_money_endpoint_with_auth_returns_wallet_not_found_errors()
     {
         $user = User::find(1);
