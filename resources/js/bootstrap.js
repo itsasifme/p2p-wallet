@@ -19,7 +19,7 @@ import 'izitoast/dist/css/iziToast.min.css';
 library.add(faClock, faTimes);
 
 router.beforeEach((to, from, next) => {
-    document.title = to.meta.title || 'TRI P2P Wallet';
+    document.title = to.meta.title || 'P2P Wallet';
 
     next();
 });
