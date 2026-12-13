@@ -162,6 +162,8 @@
                 amount: ''
             },
             send_money_errors: {},
+            // One key per transfer. Retries reuse it, so the server never creates the transfer twice.
+            send_money_key: null,
             is_send_money_initiated: false,
             send_money_init_data: {}
         }),
@@ -210,15 +212,22 @@
                 this.send_money.amount = '';
 
                 this.send_money_errors = {};
+                this.send_money_key = null;
                 this.is_send_money_initiated = false;
                 this.send_money_init_data = {};
             },
             async initiateSendMoney() {
                 this.$emitter.emit('loadingStatus', true);
                 let req_url = '/initiate-send-money';
+
+                if(!this.send_money_key){
+                    this.send_money_key = crypto.randomUUID();
+                }
+
                 let req_config = {
                     method: 'POST',
-                    data: this.send_money
+                    data: this.send_money,
+                    headers: {'Idempotency-Key': this.send_money_key}
                 }
 
                 const { result, errors, is_finished } = await this.excecuteAxios(req_url, req_config);
