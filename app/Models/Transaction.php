@@ -103,8 +103,7 @@ class Transaction extends Model
                 'to' => $to,
                 'from' => $from,
                 'amount' => $amount,
-                // 'apikey' => 'XNHuBwGEbY85uMQbKPTN16QGWeihg6Qc'
-                'apikey' => 'hAHmJ9XC2bisktn2IYiYG9Ovn4UiskRt'
+                'apikey' => config('services.currency_api.key'),
             ]);
 
             $returnData['status'] = $response->status();
