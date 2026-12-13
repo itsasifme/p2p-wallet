@@ -22,7 +22,12 @@ return new class extends Migration
             $table->unsignedBigInteger('received_amount_minor');
             $table->decimal('conversion_rate', 20, 10);
             $table->string('status')->default('initiated');
+            // Sent by the client with each new transfer. A retry with the same key
+            // returns the first transfer instead of creating a second one.
+            $table->string('idempotency_key', 64)->nullable();
             $table->timestamps();
+
+            $table->unique(['sender_id', 'idempotency_key']);
         });
     }
 
