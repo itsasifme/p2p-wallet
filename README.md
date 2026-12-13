@@ -11,9 +11,58 @@ It provides user authentication, wallet statistics, transaction management, and 
 - **Wallet Statistics:** Balance, total sent and received, top sender and more. 📊  
 - **Transactions:** View all transactions, sent money, and received money. 💸  
 - **Send Money:** Two steps (initiate, then confirm), with a live conversion rate. 🔄  
+- **Safe Transfers:** No double spending, exact money in cents, and safe retries. See [Consistency & concurrency](#-consistency--concurrency). 🔒  
 - **Frontend:** Single-page application built with **Vue 3**, Vue Router, and dynamic components. 🎨  
 - **Queue Processing:** "Money received" emails are sent by a queued job. ⚡  
 - **Postman Collection:** Ready-to-use API collection for testing endpoints. 📬  
+
+---
+
+## 🔒 Consistency & concurrency
+
+A wallet must never let the same money be spent twice. Three things make sure of that.
+
+**1. The balance is checked again, under a lock, when a transfer is confirmed.**  
+Sending money has two steps: `initiate-send-money` creates a transfer and shows the rate, then `complete-send-money` confirms it. The balance only counts *successful* transfers, so a check at initiate alone is not enough: a user could initiate two 600 USD transfers from a 1000 USD wallet and confirm both.
+
+So confirming a transfer runs inside one database transaction:
+
+1. Lock the sender's row (`SELECT ... FOR UPDATE`). Any other confirmation for the same sender now waits.
+2. Read the transfer again under a lock, so it can't be confirmed twice.
+3. Work out the balance and compare. Not enough money: the transfer is marked `failed`.
+4. Mark it `success` and commit. The lock is released, and the next waiting request sees the new balance.
+
+The "money received" email is sent only after the commit.
+
+**2. Money is stored as whole cents.**  
+`10.50` is stored as the integer `1050`. Integers add up exactly; floats don't (`0.1 + 0.2` is `0.30000000000000004`). Amounts are turned into cents from the request *string*, so no float is ever used. The only rounding is once, when the conversion rate is applied. The API still shows amounts as strings like `"10.50"`.
+
+**3. Retries are safe with an `Idempotency-Key`.**  
+The client sends an `Idempotency-Key` header with each new transfer (the Vue app sends a random UUID). If the same request comes again, for example after a timeout or a double click, the API returns the first transfer instead of creating a new one. A unique index on `(sender_id, idempotency_key)` also covers two retries that arrive at exactly the same time. Reusing a key for a different amount or receiver returns `409 Conflict`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Request A (600 USD)
+    participant B as Request B (600 USD)
+    participant API as Laravel API
+    participant DB as Database
+
+    Note over A,B: Balance is 1000 USD. Both transfers were initiated.
+    A->>API: PUT complete-send-money/1
+    B->>API: PUT complete-send-money/2
+    API->>DB: BEGIN, lock sender row (for A)
+    API->>DB: BEGIN, lock sender row (for B)
+    Note over DB: B waits until A commits
+    API->>DB: A: balance 1000 >= 600, status = success
+    API->>DB: COMMIT (A)
+    API-->>A: 200 Transaction successful
+    API->>DB: B gets the lock: balance 400 < 600, status = failed
+    API->>DB: COMMIT (B)
+    API-->>B: 400 Insufficient balance
+```
+
+These rules are covered by tests in `tests/Feature/DoubleSpendTest.php`, `IdempotencyTest.php` and `WalletBalanceTest.php`.
 
 ---
 
@@ -36,7 +85,7 @@ All API routes are prefixed with `/v1`.
 | `GET` | `/v1/transactions` | View all transactions. 💼 |
 | `GET` | `/v1/sent-money-transactions` | View sent money transactions. ➡️ |
 | `GET` | `/v1/received-money-transactions` | View received money transactions. ⬅️ |
-| `POST` | `/v1/initiate-send-money` | Initiate a money transfer. 💸 |
+| `POST` | `/v1/initiate-send-money` | Initiate a money transfer. Send an `Idempotency-Key` header to make retries safe. 💸 |
 | `PUT` | `/v1/complete-send-money/{transaction}` | Confirm (`success`) or cancel (`cancel`) a transfer. Only the sender can do this. 🔒 |
 | `GET` | `/v1/logout` | Logout and revoke the token. 🚪 |
 
