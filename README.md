@@ -128,6 +128,16 @@ Uses **Vue Router** with `createWebHistory` and dynamic components.
 
 Needs PHP 8.1, Composer, Node.js and MySQL.
 
+```bash
+git clone https://github.com/itsasifme/p2p-wallet.git
+cd p2p-wallet
+./setup.sh
+```
+
+The script installs the packages, builds the front end, creates `.env` and sets up the database. The first run stops so you can set the database login in `.env`. Run it again after that. On Windows, run it from Git Bash.
+
+Or do it by hand:
+
 ### 1️⃣ Clone Repository
 
 ```bash
