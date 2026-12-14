@@ -199,12 +199,6 @@ Tests use an in-memory SQLite database and a fake currency API, so they need no 
 
 ---
 
-## 🎬 Demo Video
-
-[P2P Wallet Demo](https://screencast-o-matic.com/watch/c3XfQwVu5Tb)
-
----
-
 ## 👍 Notes
 
 * Ensure **queues** are running for transaction processing.
