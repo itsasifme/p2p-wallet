@@ -19,7 +19,7 @@ class UserSeeder extends Seeder
         $timestamp = ['created_at' => now(), 'updated_at' => now()];
 
         User::create([
-            'name' => 'Md. Asif Rahman',
+            'name' => 'Md Asif Rahman',
             'email' => 'eng.asifrahman@gmail.com',
             'phone' => '01910241412',
             'currency' => 'USD',
